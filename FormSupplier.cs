@@ -16,13 +16,14 @@ namespace Supershop_Management
         public FormSupplier()
         {
             InitializeComponent();
+            UiTheme.Apply(this);
         }
 
         private void LoadSupplierData()
         {
             string query = "SELECT SupplierId, SName, Address, Contact FROM [Users].[dbo].[Suppliers]";
 
-            using (SqlConnection con = new SqlConnection("Data Source=DESKTOP-F98MDEP\\SQLEXPRESS;Initial Catalog=Users;Integrated Security=True;"))
+            using (SqlConnection con = new SqlConnection(Db.ConnectionString))
             {
                 SqlDataAdapter da = new SqlDataAdapter(query, con);
                 DataTable dt = new DataTable();
@@ -49,7 +50,7 @@ namespace Supershop_Management
             }
 
             // Insert the new supplier into the Suppliers table
-            using (SqlConnection con = new SqlConnection("Data Source=DESKTOP-F98MDEP\\SQLEXPRESS;Initial Catalog=Users;Integrated Security=True;"))
+            using (SqlConnection con = new SqlConnection(Db.ConnectionString))
             {
                 string query = "INSERT INTO [Users].[dbo].[Suppliers] (SName, Address, Contact) VALUES (@SName, @Address, @Contact)";
                 SqlCommand cmd = new SqlCommand(query, con);
@@ -89,7 +90,7 @@ namespace Supershop_Management
                 }
 
                 // Update the supplier data in the Suppliers table
-                using (SqlConnection con = new SqlConnection("Data Source=DESKTOP-F98MDEP\\SQLEXPRESS;Initial Catalog=Users;Integrated Security=True;"))
+                using (SqlConnection con = new SqlConnection(Db.ConnectionString))
                 {
                     string query = "UPDATE [Users].[dbo].[Suppliers] SET SName = @SName, Address = @Address, Contact = @Contact WHERE SupplierId = @SupplierId";
                     SqlCommand cmd = new SqlCommand(query, con);
@@ -126,7 +127,7 @@ namespace Supershop_Management
                 DialogResult dialogResult = MessageBox.Show("Are you sure you want to delete this supplier?", "Confirm Deletion", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
                 if (dialogResult == DialogResult.Yes)
                 {
-                    using (SqlConnection con = new SqlConnection("Data Source=DESKTOP-F98MDEP\\SQLEXPRESS;Initial Catalog=Users;Integrated Security=True;"))
+                    using (SqlConnection con = new SqlConnection(Db.ConnectionString))
                     {
                         string query = "DELETE FROM [Users].[dbo].[Suppliers] WHERE SupplierId = @SupplierId";
                         SqlCommand cmd = new SqlCommand(query, con);

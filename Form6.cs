@@ -16,17 +16,19 @@ namespace Supershop_Management
         public Form6()
         {
             InitializeComponent();
+            UiTheme.Apply(this);
         }
         private void LoadData()
         {
             string query = "SELECT EmployeeId, EName, Password, Salary, Contact, Address FROM Employee";
 
-            using (SqlConnection con = new SqlConnection("Data Source=DESKTOP-F98MDEP\\SQLEXPRESS;Initial Catalog=Users;Integrated Security=True;"))
+            using (SqlConnection con = new SqlConnection(Db.ConnectionString))
             {
                 SqlDataAdapter da = new SqlDataAdapter(query, con);
                 DataTable dt = new DataTable();
                 da.Fill(dt);
                 dgvEmployeeData.DataSource = dt; // Assuming dgvEmployeeData is the name of your DataGridView
+                if (dgvEmployeeData.Columns.Contains("Password")) dgvEmployeeData.Columns["Password"].Visible = false; // never show password hashes
             }
         }
         private void Form6_Load(object sender, EventArgs e)
@@ -57,12 +59,12 @@ namespace Supershop_Management
             }
 
             // Insert the new employee into the Employee table
-            using (SqlConnection con = new SqlConnection("Data Source=DESKTOP-F98MDEP\\SQLEXPRESS;Initial Catalog=Users;Integrated Security=True;"))
+            using (SqlConnection con = new SqlConnection(Db.ConnectionString))
             {
                 string query = "INSERT INTO Employee (EName, Password, Salary, Contact, Address) VALUES (@EName, @Password, @Salary, @Contact, @Address)";
                 SqlCommand cmd = new SqlCommand(query, con);
                 cmd.Parameters.AddWithValue("@EName", eName);
-                cmd.Parameters.AddWithValue("@Password", password);
+                cmd.Parameters.AddWithValue("@Password", Passwords.Hash(password));
                 cmd.Parameters.AddWithValue("@Salary", salary);
                 cmd.Parameters.AddWithValue("@Contact", contact);
                 cmd.Parameters.AddWithValue("@Address", address);
@@ -94,19 +96,20 @@ namespace Supershop_Management
                 string address = txtAddress.Text;
 
                 // Validate the fields
-                if (string.IsNullOrEmpty(eName) || string.IsNullOrEmpty(password) || string.IsNullOrEmpty(contact) || string.IsNullOrEmpty(address))
+                if (string.IsNullOrEmpty(eName) || string.IsNullOrEmpty(contact) || string.IsNullOrEmpty(address))
                 {
-                    MessageBox.Show("Please fill in all fields.", "Invalid Data", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show("Please fill in all fields. Leave the password empty to keep the current one.", "Invalid Data", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     return;
                 }
 
                 // Update the employee data in the database
-                using (SqlConnection con = new SqlConnection("Data Source=DESKTOP-F98MDEP\\SQLEXPRESS;Initial Catalog=Users;Integrated Security=True;"))
+                using (SqlConnection con = new SqlConnection(Db.ConnectionString))
                 {
-                    string query = "UPDATE Employee SET EName = @EName, Password = @Password, Salary = @Salary, Contact = @Contact, Address = @Address WHERE EmployeeId = @EmployeeId";
+                    bool newPassword = !string.IsNullOrEmpty(password);
+                    string query = "UPDATE Employee SET EName = @EName, " + (newPassword ? "Password = @Password, " : "") + "Salary = @Salary, Contact = @Contact, Address = @Address WHERE EmployeeId = @EmployeeId";
                     SqlCommand cmd = new SqlCommand(query, con);
                     cmd.Parameters.AddWithValue("@EName", eName);
-                    cmd.Parameters.AddWithValue("@Password", password);
+                    if (newPassword) cmd.Parameters.AddWithValue("@Password", Passwords.Hash(password));
                     cmd.Parameters.AddWithValue("@Salary", salary);
                     cmd.Parameters.AddWithValue("@Contact", contact);
                     cmd.Parameters.AddWithValue("@Address", address);
@@ -143,7 +146,7 @@ namespace Supershop_Management
                 if (dialogResult == DialogResult.Yes)
                 {
                     // Delete the employee data from the database
-                    using (SqlConnection con = new SqlConnection("Data Source=DESKTOP-F98MDEP\\SQLEXPRESS;Initial Catalog=Users;Integrated Security=True;"))
+                    using (SqlConnection con = new SqlConnection(Db.ConnectionString))
                     {
                         string query = "DELETE FROM Employee WHERE EmployeeId = @EmployeeId";
                         SqlCommand cmd = new SqlCommand(query, con);
@@ -200,7 +203,7 @@ namespace Supershop_Management
 
                 // Populate the textboxes with data from the selected row
                 txtEName.Text = selectedRow.Cells["EName"].Value.ToString();
-                txtPassword.Text = selectedRow.Cells["Password"].Value.ToString();
+                txtPassword.Clear(); // type a new password only if it should change
                 txtSalary.Text = selectedRow.Cells["Salary"].Value.ToString();
                 txtContact.Text = selectedRow.Cells["Contact"].Value.ToString();
                 txtAddress.Text = selectedRow.Cells["Address"].Value.ToString();

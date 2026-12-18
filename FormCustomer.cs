@@ -18,6 +18,7 @@ namespace Supershop_Management
         public FormCustomer()
         {
             InitializeComponent();
+            UiTheme.Apply(this);
         }
 
         private void panel1_Paint(object sender, PaintEventArgs e)
@@ -33,7 +34,7 @@ namespace Supershop_Management
         {
             string query = "SELECT UserId, Username, Name, Contact, Address, Password FROM [Users].[dbo].[Users] WHERE Role = 'Customer'";
 
-            using (SqlConnection con = new SqlConnection("Data Source=DESKTOP-F98MDEP\\SQLEXPRESS;Initial Catalog=Users;Integrated Security=True;"))
+            using (SqlConnection con = new SqlConnection(Db.ConnectionString))
             {
                 SqlDataAdapter da = new SqlDataAdapter(query, con);
                 DataTable dt = new DataTable();
@@ -51,11 +52,7 @@ namespace Supershop_Management
 
         public static string HashPassword(string password)
         {
-            using (SHA256 sha256 = SHA256.Create())
-            {
-                byte[] hashBytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(password));
-                return BitConverter.ToString(hashBytes).Replace("-", "").ToLower();
-            }
+            return Passwords.Hash(password);
         }
 
         private void FormCustomer_Load(object sender, EventArgs e)
@@ -83,7 +80,7 @@ namespace Supershop_Management
             string hashedPassword = HashPassword(password);
 
             // Insert new customer into the Users table
-            using (SqlConnection con = new SqlConnection("Data Source=DESKTOP-F98MDEP\\SQLEXPRESS;Initial Catalog=Users;Integrated Security=True;"))
+            using (SqlConnection con = new SqlConnection(Db.ConnectionString))
             {
                 string query = "INSERT INTO [Users].[dbo].[Users] (Username, Password, Role, Name, Contact, Address) " +
                                "VALUES (@Username, @Password, 'Customer', @Name, @Contact, @Address)";
@@ -132,7 +129,7 @@ namespace Supershop_Management
                 string hashedPassword = HashPassword(password);
 
                 // Update customer data in the Users table
-                using (SqlConnection con = new SqlConnection("Data Source=DESKTOP-F98MDEP\\SQLEXPRESS;Initial Catalog=Users;Integrated Security=True;"))
+                using (SqlConnection con = new SqlConnection(Db.ConnectionString))
                 {
                     string query = "UPDATE [Users].[dbo].[Users] SET Username = @Username, Password = @Password, Name = @Name, " +
                                    "Contact = @Contact, Address = @Address WHERE UserId = @UserId AND Role = 'Customer'";
@@ -173,7 +170,7 @@ namespace Supershop_Management
                 if (dialogResult == DialogResult.Yes)
                 {
                     // Delete customer from the Users table
-                    using (SqlConnection con = new SqlConnection("Data Source=DESKTOP-F98MDEP\\SQLEXPRESS;Initial Catalog=Users;Integrated Security=True;"))
+                    using (SqlConnection con = new SqlConnection(Db.ConnectionString))
                     {
                         string query = "DELETE FROM [Users].[dbo].[Users] WHERE UserId = @UserId AND Role = 'Customer'";
                         SqlCommand cmd = new SqlCommand(query, con);

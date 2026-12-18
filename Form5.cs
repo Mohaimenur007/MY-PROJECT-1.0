@@ -17,17 +17,19 @@ namespace Supershop_Management
         public Form5()
         {
             InitializeComponent();
+            UiTheme.Apply(this);
         }
         private void LoadData()
         {
             string query = "SELECT UserId, Username, Password, Name, Role, Address, Contact FROM Users WHERE Role = 'Cashier'";
 
-            using (SqlConnection con = new SqlConnection("Data Source=DESKTOP-F98MDEP\\SQLEXPRESS;Initial Catalog=Users;Integrated Security=True;"))
+            using (SqlConnection con = new SqlConnection(Db.ConnectionString))
             {
                 SqlDataAdapter da = new SqlDataAdapter(query, con);
                 DataTable dt = new DataTable();
                 da.Fill(dt);
                 dgvCashierInfo.DataSource = dt;
+                if (dgvCashierInfo.Columns.Contains("Password")) dgvCashierInfo.Columns["Password"].Visible = false; // never show password hashes
             }
         }
 
@@ -51,12 +53,12 @@ namespace Supershop_Management
                 return;
             }
 
-            using (SqlConnection con = new SqlConnection("Data Source=DESKTOP-F98MDEP\\SQLEXPRESS;Initial Catalog=Users;Integrated Security=True;"))
+            using (SqlConnection con = new SqlConnection(Db.ConnectionString))
             {
                 string query = "INSERT INTO Users (Username, Password, Role, Name, Address, Contact) VALUES (@Username, @Password, @Role, @Name, @Address, @Contact)";
                 SqlCommand cmd = new SqlCommand(query, con);
                 cmd.Parameters.AddWithValue("@Username", username);
-                cmd.Parameters.AddWithValue("@Password", password);
+                cmd.Parameters.AddWithValue("@Password", Passwords.Hash(password));
                 cmd.Parameters.AddWithValue("@Role", role);
                 cmd.Parameters.AddWithValue("@Name", name);
                 cmd.Parameters.AddWithValue("@Address", address);
@@ -86,7 +88,7 @@ namespace Supershop_Management
                 DialogResult dialogResult = MessageBox.Show("Are you sure you want to delete this cashier?", "Confirm Deletion", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
                 if (dialogResult == DialogResult.Yes)
                 {
-                    using (SqlConnection con = new SqlConnection("Data Source=DESKTOP-F98MDEP\\SQLEXPRESS;Initial Catalog=Users;Integrated Security=True;"))
+                    using (SqlConnection con = new SqlConnection(Db.ConnectionString))
                     {
                         string query = "DELETE FROM Users WHERE UserId = @UserId";
                         SqlCommand cmd = new SqlCommand(query, con);
@@ -123,18 +125,19 @@ namespace Supershop_Management
                 string address = txtAddress.Text;
                 string contact = txtContact.Text;
 
-                if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password) || string.IsNullOrEmpty(name) || string.IsNullOrEmpty(address) || string.IsNullOrEmpty(contact))
+                if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(name) || string.IsNullOrEmpty(address) || string.IsNullOrEmpty(contact))
                 {
-                    MessageBox.Show("Please fill in all fields.", "Invalid Data", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show("Please fill in all fields. Leave the password empty to keep the current one.", "Invalid Data", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     return;
                 }
 
-                using (SqlConnection con = new SqlConnection("Data Source=DESKTOP-F98MDEP\\SQLEXPRESS;Initial Catalog=Users;Integrated Security=True;"))
+                using (SqlConnection con = new SqlConnection(Db.ConnectionString))
                 {
-                    string query = "UPDATE Users SET Username = @Username, Password = @Password, Name = @Name, Address = @Address, Contact = @Contact WHERE UserId = @UserId";
+                    bool newPassword = !string.IsNullOrEmpty(password);
+                    string query = "UPDATE Users SET Username = @Username, " + (newPassword ? "Password = @Password, " : "") + "Name = @Name, Address = @Address, Contact = @Contact WHERE UserId = @UserId";
                     SqlCommand cmd = new SqlCommand(query, con);
                     cmd.Parameters.AddWithValue("@Username", username);
-                    cmd.Parameters.AddWithValue("@Password", password);
+                    if (newPassword) cmd.Parameters.AddWithValue("@Password", Passwords.Hash(password));
                     cmd.Parameters.AddWithValue("@Name", name);
                     cmd.Parameters.AddWithValue("@Address", address);
                     cmd.Parameters.AddWithValue("@Contact", contact);
@@ -181,7 +184,7 @@ namespace Supershop_Management
 
                 // Populate the textboxes with data from the selected row
                 txtUsername.Text = selectedRow.Cells["Username"].Value.ToString();
-                txtPassword.Text = selectedRow.Cells["Password"].Value.ToString();
+                txtPassword.Clear(); // type a new password only if it should change
                 txtName.Text = selectedRow.Cells["Name"].Value.ToString();
                 txtAddress.Text = selectedRow.Cells["Address"].Value.ToString();
                 txtContact.Text = selectedRow.Cells["Contact"].Value.ToString();

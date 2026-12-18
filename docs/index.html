@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supershop Management · Web</title>
+<meta name="description" content="Supershop web version: 3D store, stock shelf, point of sale, products, suppliers, staff, customers and orders.">
+<style>
+:root{
+  --bg:#f6f4ee;--card:#ffffff;--ink:#1d2a22;--ink2:#5d6a62;--muted:#98a29b;--line:#e6e2d8;
+  --green:#16a34a;--green2:#0f7a37;--leaf:#dcfce7;--orange:#f97316;--amber:#f59e0b;--red:#dc2626;--blue:#2563eb;--violet:#7c3aed;
+  --font:"Segoe UI",Inter,"Helvetica Neue",Arial,sans-serif;--r:18px;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--font);overflow:hidden}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+.hidden{display:none!important}
+h1{font-size:26px;letter-spacing:-.01em}.sub{color:var(--ink2)}
+.input{width:100%;height:42px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:0 13px;outline:none;transition:border-color .2s,box-shadow .2s}
+.input:focus{border-color:var(--green);box-shadow:0 0 0 4px rgba(22,163,74,.14)}
+.input.bad{border-color:var(--red);box-shadow:0 0 0 4px rgba(220,38,38,.1)}
+label.f{display:block;margin-top:12px}label.f span{display:block;font-size:11.5px;font-weight:700;letter-spacing:.04em;color:var(--ink2);text-transform:uppercase;margin-bottom:6px}
+.err{display:block;min-height:16px;font-size:11.5px;color:var(--red);margin-top:3px}
+.btn{position:relative;overflow:hidden;height:42px;padding:0 18px;border-radius:12px;font-weight:700;color:#fff;background:linear-gradient(135deg,#22c55e,var(--green) 55%,var(--green2));
+  box-shadow:0 8px 20px rgba(22,163,74,.25);transition:transform .18s,box-shadow .18s,filter .18s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(22,163,74,.34);filter:brightness(1.05)}
+.btn:active{transform:none}.btn.o{background:linear-gradient(135deg,#fb923c,var(--orange));box-shadow:0 8px 20px rgba(249,115,22,.28)}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:none}.btn.ghost:hover{border-color:var(--green)}
+.btn.red{background:#fff;color:var(--red);border:1px solid #fecaca;box-shadow:none}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.5);transform:scale(0);animation:rip .6s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(4);opacity:0}}
+.shake{animation:shake .42s}@keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+
+/* ---------- sign in ---------- */
+#login{position:fixed;inset:0;display:grid;grid-template-columns:1.25fr 1fr}
+#store3d{width:100%;height:100%;display:block}
+.lside{position:relative;background:linear-gradient(160deg,#ecfdf3,#fef6e8)}
+.ltitle{position:absolute;left:44px;top:38px}.ltitle h1{font-size:30px}
+.ltitle .badge{display:inline-flex;gap:6px;align-items:center;padding:5px 12px;border-radius:20px;background:#fff;border:1px solid var(--line);font-size:12px;font-weight:700;color:var(--green);margin-bottom:12px}
+.lform{display:grid;place-items:center;padding:30px}
+.lcard{width:min(400px,100%);animation:rise .7s cubic-bezier(.2,.8,.2,1) both .2s}
+@keyframes rise{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:#efece3;border-radius:12px;padding:4px;margin:22px 0 6px;position:relative}
+.tabs b{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:9px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.tabs button{position:relative;height:36px;font-weight:700;color:var(--ink2)}.tabs button.on{color:var(--ink)}
+.demo{margin-top:16px;display:flex;gap:8px;flex-wrap:wrap}.demo button{padding:6px 10px;border-radius:9px;background:#fff;border:1px dashed #cfd8d2;font-size:12px;color:var(--ink2)}
+.demo button:hover{border-color:var(--green);color:var(--green)}
+
+/* ---------- shell ---------- */
+#app{display:grid;grid-template-columns:240px 1fr;height:100vh}
+aside{background:#fff;border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column}
+.brand{display:flex;gap:10px;align-items:center;padding:0 8px 20px}.brand b{display:block}.brand small{color:var(--ink2)}
+.boxlogo{width:38px;height:38px;perspective:240px}.boxlogo div{width:20px;height:20px;margin:9px;position:relative;transform-style:preserve-3d;animation:spin 7s linear infinite}
+.boxlogo i{position:absolute;inset:0;background:#22c55e;border:1px solid #15803d}.boxlogo i:nth-child(1){transform:translateZ(10px);background:#4ade80}.boxlogo i:nth-child(2){transform:rotateY(180deg) translateZ(10px)}.boxlogo i:nth-child(3){transform:rotateY(90deg) translateZ(10px);background:#f97316;border-color:#c2410c}.boxlogo i:nth-child(4){transform:rotateY(-90deg) translateZ(10px);background:#f97316;border-color:#c2410c}.boxlogo i:nth-child(5){transform:rotateX(90deg) translateZ(10px);background:#86efac}.boxlogo i:nth-child(6){transform:rotateX(-90deg) translateZ(10px)}
+@keyframes spin{to{transform:rotateX(360deg) rotateY(720deg)}}
+.menu{position:relative;display:flex;flex-direction:column;gap:4px}.menu small{font-size:11.5px;font-weight:700;color:var(--muted);padding:0 10px 8px}
+.pill{position:absolute;left:0;right:0;height:42px;border-radius:12px;background:var(--leaf);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.pill:before{content:"";position:absolute;left:0;top:11px;width:3.5px;height:20px;border-radius:3px;background:var(--green)}
+.nav{position:relative;display:flex;align-items:center;gap:11px;height:42px;padding:0 14px;border-radius:12px;color:var(--ink2);transition:color .2s,padding .2s,background .2s;text-align:left}
+.nav:hover{color:var(--ink);padding-left:17px;background:rgba(0,0,0,.025)}.nav.on{color:var(--green2);font-weight:700}
+.nav svg{width:19px;height:19px;flex:none}
+.grow{flex:1}
+main{overflow:auto;padding:24px 30px 30px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px;gap:16px}
+.chip{display:flex;align-items:center;gap:10px;padding:5px 14px 5px 5px;border-radius:24px;background:#fff;border:1px solid var(--line)}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px;flex:none}
+.chip small{display:block;font-size:11px;font-weight:700}
+.view{animation:viewIn .45s cubic-bezier(.2,.8,.2,1) both}@keyframes viewIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+.card h3{font-size:16.5px}.card .sub{font-size:12px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:16px;perspective:900px}
+.kpi{transition:transform .15s ease-out,box-shadow .2s;position:relative;overflow:hidden}
+.kpi:hover{box-shadow:0 16px 34px rgba(0,0,0,.08)}
+.kpi .ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:18px}
+.kpi .lbl{color:var(--ink2);font-size:12px;margin-top:10px}.kpi .num{font-size:24px;font-weight:800}
+.kpi .trend{position:absolute;right:16px;top:20px;font-size:12px;font-weight:700;padding:3px 8px;border-radius:9px}
+.g2{display:grid;grid-template-columns:1.35fr 1fr;gap:16px}
+canvas.chart{width:100%;display:block}
+
+/* product grid with 3D boxes */
+.toolbar{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}.toolbar .input{max-width:320px}
+.cats{display:flex;gap:6px;flex-wrap:wrap}.cats button{padding:7px 12px;border-radius:20px;background:#fff;border:1px solid var(--line);font-weight:600;color:var(--ink2);transition:all .2s}
+.cats button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.pos{display:grid;grid-template-columns:1fr 340px;gap:16px;align-items:start}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:14px;perspective:1000px}
+.prod{padding:14px;cursor:pointer;transition:transform .15s ease-out,box-shadow .2s;transform-style:preserve-3d;opacity:0;animation:fadeUp .5s forwards}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.prod:hover{box-shadow:0 18px 36px rgba(0,0,0,.1)}
+.box3{height:96px;display:grid;place-items:center;perspective:400px;margin-bottom:10px;border-radius:12px;background:radial-gradient(circle at 50% 70%,#f1f5ef,#fafaf6)}
+.box3 .b{width:52px;height:62px;position:relative;transform-style:preserve-3d;transform:rotateX(-18deg) rotateY(-32deg);transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+.prod:hover .box3 .b{transform:rotateX(-18deg) rotateY(328deg)}
+.box3 .b i{position:absolute;display:grid;place-items:center;font-style:normal;font-weight:800;color:#fff;font-size:15px;border:1px solid rgba(0,0,0,.12)}
+.box3 .b i.fr{width:52px;height:62px;transform:translateZ(16px)}.box3 .b i.bk{width:52px;height:62px;transform:rotateY(180deg) translateZ(16px)}
+.box3 .b i.rt{width:32px;height:62px;left:10px;transform:rotateY(90deg) translateZ(26px)}.box3 .b i.lt{width:32px;height:62px;left:10px;transform:rotateY(-90deg) translateZ(26px)}
+.box3 .b i.tp{width:52px;height:32px;top:15px;transform:rotateX(90deg) translateZ(31px)}.box3 .b i.bt{width:52px;height:32px;top:15px;transform:rotateX(-90deg) translateZ(31px)}
+.prod b{display:block;font-size:13.5px}.prod .price{font-weight:800;color:var(--green2);font-size:15px}
+.stock{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:8px}
+.prod .row{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+.addb{width:32px;height:32px;border-radius:10px;background:var(--green);color:#fff;font-size:20px;line-height:1;transition:transform .2s}.addb:hover{transform:rotate(90deg) scale(1.08)}
+.cart{position:sticky;top:0}
+.line{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line);animation:fadeUp .35s}
+.line b{display:block;font-size:13px}.line small{color:var(--ink2)}
+.qty{display:flex;align-items:center;gap:6px;margin-left:auto}.qty button{width:26px;height:26px;border-radius:8px;background:#f2f0e9;font-weight:800}
+.tot{display:flex;justify-content:space-between;margin-top:10px;font-weight:700}.tot.big{font-size:20px;color:var(--green2)}
+.fly{position:fixed;z-index:50;width:34px;height:34px;border-radius:10px;pointer-events:none;box-shadow:0 8px 20px rgba(0,0,0,.2);transition:transform .7s cubic-bezier(.5,-0.3,.6,1),opacity .7s}
+
+/* tables */
+table{width:100%;border-collapse:collapse}th{text-align:left;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:12px 10px;border-bottom:1px solid var(--line)}
+td{padding:11px 10px;border-bottom:1px solid #f0ede5;color:var(--ink2)}td b{color:var(--ink)}
+tbody tr{opacity:0;animation:rowIn .45s cubic-bezier(.2,.8,.2,1) forwards;transition:background .2s}@keyframes rowIn{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+tbody tr:hover{background:#faf9f4}
+.ia{display:flex;gap:6px}.ia button{width:30px;height:30px;border-radius:9px;background:#f4f2ec;color:var(--ink2);transition:all .2s}.ia button:hover{background:var(--leaf);color:var(--green2)}.ia button.del:hover{background:#fee2e2;color:var(--red)}
+.tag{display:inline-block;padding:2px 9px;border-radius:9px;font-size:11.5px;font-weight:700}
+
+/* modal, toast, receipt */
+.modal{position:fixed;inset:0;background:rgba(20,30,24,.35);backdrop-filter:blur(4px);display:grid;place-items:center;z-index:40;animation:fade .2s}@keyframes fade{from{opacity:0}}
+.modal>.card{width:min(460px,94vw);max-height:90vh;overflow:auto;animation:pop .35s cubic-bezier(.2,1.4,.4,1)}@keyframes pop{from{opacity:0;transform:scale(.9) translateY(10px)}}
+.mact{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+#toasts{position:fixed;top:18px;left:50%;transform:translateX(-50%);display:grid;gap:10px;z-index:60}
+.toast{display:flex;gap:10px;align-items:center;padding:12px 18px;border-radius:14px;background:#fff;border:1px solid;font-weight:700;box-shadow:0 12px 30px rgba(0,0,0,.12);animation:tin .35s cubic-bezier(.2,.8,.2,1)}
+.toast.out{animation:tout .4s forwards}@keyframes tin{from{opacity:0;transform:translateY(-16px)}}@keyframes tout{to{opacity:0;transform:translateY(-16px)}}
+.printer{width:300px;margin:0 auto}.printer .slot{height:16px;border-radius:8px;background:#2d3a33;box-shadow:inset 0 -4px 0 #1b2420}
+.paper{width:260px;margin:-6px auto 0;background:#fff;padding:16px 18px 20px;font:12.5px/1.6 "DejaVu Sans Mono",Consolas,monospace;color:#2a2a2a;box-shadow:0 10px 24px rgba(0,0,0,.18);
+  clip-path:inset(0 0 100% 0);animation:print 1.4s steps(18,end) .2s forwards;background-image:linear-gradient(transparent 96%,#f3f3f3 96%)}
+@keyframes print{to{clip-path:inset(0 0 0 0)}}
+.paper .r{display:flex;justify-content:space-between}.paper hr{border:0;border-top:1px dashed #bbb;margin:8px 0}
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(2,1fr)}.g2,.pos{grid-template-columns:1fr}#login{grid-template-columns:1fr}.lside{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<section id="login">
+  <div class="lside"><canvas id="store3d"></canvas><div class="ltitle"><span class="badge">● Open now · 3D store</span><h1>Supershop</h1><p class="sub">Products, stock, staff and sales in one place.</p></div></div>
+  <div class="lform"><div class="lcard" id="lcard">
+    <div class="boxlogo"><div><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+    <h1 style="margin-top:10px" id="lt">Welcome back</h1><p class="sub" id="ls">Sign in to your portal</p>
+    <div class="tabs"><b id="tabpill"></b><button class="on" data-t="in">Sign in</button><button data-t="up">Create account</button></div>
+    <form id="fin" autocomplete="off">
+      <label class="f"><span>Username</span><input class="input" id="iu"></label>
+      <label class="f"><span>Password</span><input class="input" id="ip" type="password"></label>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:10px;color:var(--ink2);font-size:13px"><input type="checkbox" id="show"> Show password</label>
+      <span class="err" id="ierr"></span>
+      <button class="btn" style="width:100%">Sign in</button>
+      <div class="demo"><small style="width:100%;color:var(--muted)">Try a demo account:</small><button type="button" data-d="admin">Admin</button><button type="button" data-d="cashier">Cashier</button><button type="button" data-d="customer">Customer</button></div>
+    </form>
+    <form id="fup" class="hidden" autocomplete="off">
+      <label class="f"><span>Full name</span><input class="input" name="name"><i class="err" data-e="name"></i></label>
+      <label class="f"><span>Username</span><input class="input" name="username"><i class="err" data-e="username"></i></label>
+      <label class="f"><span>Password</span><input class="input" type="password" name="password" placeholder="At least 6 characters"><i class="err" data-e="password"></i></label>
+      <label class="f"><span>Phone</span><input class="input" name="contact" placeholder="01XXXXXXXXX"><i class="err" data-e="contact"></i></label>
+      <button class="btn o" style="width:100%;margin-top:8px">Create customer account</button>
+      <p class="sub" style="font-size:12px;margin-top:10px">New accounts are customer accounts. Only an admin can add cashiers or admins.</p>
+    </form>
+  </div></div>
+</section>
+
+<div id="app" class="hidden">
+  <aside>
+    <div class="brand"><div class="boxlogo"><div><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div><b>Supershop</b><small id="rolelbl">Admin portal</small></div></div>
+    <nav class="menu" id="menu"></nav>
+    <div class="grow"></div>
+    <button class="nav" id="logout"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 10h10M14 6l4 4-4 4M11 3H3v14h8"/></svg>Sign out</button>
+  </aside>
+  <main><div class="top"><div><h1 id="title"></h1><p class="sub" id="subtitle"></p></div><div class="chip"><div class="av" id="uav"></div><div><b id="uname"></b><small id="urole"></small></div></div></div><div id="view"></div></main>
+</div>
+<div id="toasts"></div>
+
+<script>
+/* ================= helpers ================= */
+const $ = s => document.querySelector(s), esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const tk = n => "Tk " + (+n).toLocaleString("en-US", { maximumFractionDigits: 2 });
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+async function hash(s) {
+  if (window.crypto && crypto.subtle) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
+  let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return "f" + (h >>> 0).toString(16);
+}
+function toast(msg, ok = true) { const t = document.createElement("div"); t.className = "toast"; t.style.borderColor = ok ? "#bbf7d0" : "#fecaca"; t.innerHTML = `<span style="color:${ok ? "var(--green)" : "var(--red)"}">${ok ? "✓" : "!"}</span>${esc(msg)}`; $("#toasts").append(t); setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 400); }, 2600); }
+document.addEventListener("click", e => { const b = e.target.closest(".btn"); if (!b) return; const r = b.getBoundingClientRect(), s = Math.max(r.width, r.height), sp = document.createElement("span"); sp.className = "ripple"; sp.style.cssText = `width:${s}px;height:${s}px;left:${e.clientX - r.left - s / 2}px;top:${e.clientY - r.top - s / 2}px`; b.append(sp); setTimeout(() => sp.remove(), 600); });
+function countUp(el, to, fmt, ms = 1000) { const t0 = performance.now(); (function f(t) { const p = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - p, 3); el.textContent = fmt(to * e); if (p < 1) requestAnimationFrame(f); })(t0); }
+function tilt(el, deg = 10) { el.addEventListener("mousemove", e => { const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; el.style.transform = `rotateY(${x * deg}deg) rotateX(${-y * deg}deg) translateY(-3px)`; }); el.addEventListener("mouseleave", () => el.style.transform = ""); }
+const CAT = { Grocery: "#16a34a", Dairy: "#2563eb", Bakery: "#f59e0b", Beverage: "#7c3aed", "Personal care": "#ec4899", Snacks: "#f97316" };
+
+/* ================= data (kept in this browser) ================= */
+let db;
+async function seed() {
+  const users = [["admin", "admin123", "Admin", "Store Admin", "Gulshan, Dhaka", "01700000001"], ["cashier", "cashier123", "Cashier", "Front Desk", "Mirpur, Dhaka", "01700000002"], ["customer", "customer123", "Customer", "Sample Customer", "Dhanmondi, Dhaka", "01700000003"],
+    ["rina", "rina1234", "Customer", "Rina Akter", "Uttara, Dhaka", "01811112222"], ["sabbir", "sabbir1234", "Customer", "Sabbir Hossain", "Banani, Dhaka", "01933334444"]];
+  const U = [];
+  for (const [username, pw, role, name, address, contact] of users) { const salt = Math.random().toString(36).slice(2); U.push({ username, salt, hash: await hash(salt + pw), role, name, address, contact }); }
+  const products = [["Rice 5 kg", 450, 1, 40, "Grocery"], ["Lentils 1 kg", 140, 1, 60, "Grocery"], ["Cooking oil 1 L", 190, 2, 35, "Grocery"], ["Sugar 1 kg", 130, 1, 8, "Grocery"], ["Milk powder 500 g", 420, 3, 22, "Dairy"], ["Eggs (dozen)", 150, 3, 30, "Dairy"],
+    ["Bread loaf", 70, 2, 6, "Bakery"], ["Biscuits", 45, 2, 75, "Snacks"], ["Instant noodles", 25, 2, 90, "Snacks"], ["Tea 400 g", 260, 1, 28, "Beverage"], ["Mineral water 1.5 L", 35, 3, 54, "Beverage"], ["Bath soap", 60, 3, 4, "Personal care"]]
+    .map(([name, price, supplierId, qty, cat], i) => ({ id: 101 + i, name, price, supplierId, qty, cat }));
+  const orders = []; let oid = 5001; const now = Date.now();
+  for (let d = 6; d >= 0; d--) for (let k = 0; k < 2 + (d * 7 % 4); k++) {
+    const items = []; for (let j = 0; j < 1 + (d + k) % 3; j++) { const p = products[(d * 5 + k * 3 + j * 7) % products.length]; items.push({ productId: p.id, name: p.name, qty: 1 + (d + j) % 3, price: p.price }); }
+    const total = items.reduce((a, i) => a + i.qty * i.price, 0); orders.push({ id: oid++, date: now - d * 864e5 - k * 36e5, by: ["customer", "rina", "sabbir", "cashier"][k % 4], items, total, paid: Math.ceil(total / 100) * 100, change: Math.ceil(total / 100) * 100 - total });
+  }
+  return { users: U, suppliers: [{ id: 1, name: "Fresh Farms Ltd", address: "Savar, Dhaka", contact: "01711000000" }, { id: 2, name: "City Bakers & Foods", address: "Tejgaon, Dhaka", contact: "01822000000" }, { id: 3, name: "Daily Needs Distributors", address: "Narayanganj", contact: "01933000000" }],
+    products, staff: [{ id: 1, name: "Rahim Uddin", salary: 22000, contact: "01712121212", address: "Mirpur, Dhaka" }, { id: 2, name: "Shila Begum", salary: 24000, contact: "01813131313", address: "Mohammadpur, Dhaka" }, { id: 3, name: "Jamal Hossain", salary: 26000, contact: "01914141414", address: "Badda, Dhaka" }], orders };
+}
+const saveDb = () => store.set("ss.db", db);
+const nextId = list => list.reduce((m, x) => Math.max(m, x.id), 0) + 1;
+const stockTag = q => q <= 0 ? `<span class="stock" style="background:#fee2e2;color:var(--red)">Out of stock</span>` : q < 10 ? `<span class="stock" style="background:#fef3c7;color:#b45309">Only ${q} left</span>` : `<span class="stock" style="background:var(--leaf);color:var(--green2)">${q} in stock</span>`;
+
+/* ================= 3D store on the sign-in page ================= */
+function storeScene(c) {
+  const g = c.getContext("2d");
+  const P = (S, ox, oy) => (x, y, z) => [ox + (x - y) * S * .866, oy + (x + y) * S * .5 - z * S];
+  function shade(hex, f) { const n = parseInt(hex.slice(1), 16), r = n >> 16, gg = n >> 8 & 255, b = n & 255, m = v => Math.round(f >= 1 ? v + (255 - v) * (f - 1) : v * f); return `rgb(${m(r)},${m(gg)},${m(b)})`; }
+  function poly(pts, f, s) { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); if (f) { g.fillStyle = f; g.fill(); } if (s) { g.strokeStyle = s; g.lineWidth = .8; g.stroke(); } }
+  function box(p, x, y, z, dx, dy, dz, col) { const X = x + dx, Y = y + dy, Z = z + dz, st = shade(col, .7);
+    poly([p(x, Y, z), p(X, Y, z), p(X, Y, Z), p(x, Y, Z)], shade(col, .88), st); poly([p(X, y, z), p(X, Y, z), p(X, Y, Z), p(X, y, Z)], shade(col, .74), st); poly([p(x, y, Z), p(X, y, Z), p(X, Y, Z), p(x, Y, Z)], col, st); }
+  const cols = ["#22c55e", "#f97316", "#2563eb", "#f59e0b", "#ec4899", "#7c3aed"];
+  (function frame(t) {
+    if (!c.isConnected || $("#login").classList.contains("hidden")) return requestAnimationFrame(frame);
+    const W = c.clientWidth, H = c.clientHeight; c.width = W * devicePixelRatio; c.height = H * devicePixelRatio; g.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); g.clearRect(0, 0, W, H);
+    const S = Math.min(W / 24, H / 17), p = P(S, W * .47, H * .24), s = t / 1000;
+    poly([p(0, 0, 0), p(14, 0, 0), p(14, 11, 0), p(0, 11, 0)], "#efe9dc", "#ddd5c4");
+    for (let i = 1; i < 14; i++) poly([p(i, 0, .001), p(i + .02, 0, .001), p(i + .02, 11, .001), p(i, 11, .001)], "#e6dfcf");
+    box(p, -.3, -.3, 0, 14.6, .3, 3.2, "#fffaf0"); box(p, -.3, 0, 0, .3, 11, 3.2, "#fffaf0");
+    // sign
+    const [sx, sy] = p(7, 0, 3.6); g.fillStyle = "#16a34a"; g.beginPath(); g.roundRect(sx - 70, sy - 16, 140, 32, 8); g.fill(); g.fillStyle = "#fff"; g.font = "800 14px " + getComputedStyle(document.body).fontFamily; g.textAlign = "center"; g.fillText("SUPERSHOP", sx, sy + 5);
+    // shelves with products that restock in a wave
+    for (let r = 0; r < 3; r++) { const y = 1.6 + r * 2.8; box(p, 1, y, 0, 8, .9, .25, "#c8a57a");
+      for (let lvl = 0; lvl < 3; lvl++) { box(p, 1, y, .25 + lvl * .7, 8, .9, .06, "#d9bd96");
+        for (let k = 0; k < 8; k++) { const h = .32 + .18 * Math.max(0, Math.sin(s * 1.6 - k * .5 - r - lvl)), col = cols[(k + r * 2 + lvl) % 6]; box(p, 1.15 + k * .98, y + .2, .31 + lvl * .7, .7, .5, h, col); } } }
+    // counter with cashier
+    box(p, 10.6, 7.5, 0, 2.6, 1.2, 1.1, "#7c5a3c"); box(p, 11.1, 7.7, 1.1, .8, .5, .5, "#2d3a33");
+    const [cx, cy] = p(12.2, 9.3, 0); g.fillStyle = "#2563eb"; g.beginPath(); g.roundRect(cx - 8, cy - 34, 16, 24, 6); g.fill(); g.fillStyle = "#c99a72"; g.beginPath(); g.arc(cx, cy - 42, 7.5, 0, 7); g.fill();
+    // shopping carts moving along the aisle
+    for (let k = 0; k < 2; k++) { const u = ((s * .09 + k * .5) % 1), x = 1 + u * 10, y = k ? 4.25 : 7.05;
+      box(p, x, y, .25, 1.0, .7, .5, "#9ca3af"); box(p, x + .1, y + .1, .75, .8, .5, .2 + .1 * k, cols[(k * 3 + 1) % 6]);
+      [[x + .15, y + .7], [x + .85, y + .7]].forEach(([wx, wy]) => { const [a, b] = p(wx, wy, .1); g.fillStyle = "#374151"; g.beginPath(); g.arc(a, b, 3.5, 0, 7); g.fill(); });
+      const [hx, hy] = p(x - .2, y + .35, 0); g.fillStyle = ["#f97316", "#7c3aed"][k]; g.beginPath(); g.roundRect(hx - 7, hy - 30, 14, 22, 6); g.fill(); g.fillStyle = "#c99a72"; g.beginPath(); g.arc(hx, hy - 37, 6.5, 0, 7); g.fill(); }
+    // floating price tags
+    ["Tk 450", "Tk 190", "Tk 150"].forEach((tx, i) => { const [a, b] = p(3 + i * 3, 1.5 + i * 2.6, 3.4 + Math.sin(s * 2 + i) * .25); g.fillStyle = "#fff"; g.strokeStyle = "#16a34a"; g.lineWidth = 1.5; g.beginPath(); g.roundRect(a - 28, b - 13, 56, 26, 13); g.fill(); g.stroke(); g.fillStyle = "#0f7a37"; g.font = "800 12px " + getComputedStyle(document.body).fontFamily; g.fillText(tx, a, b + 4); });
+    requestAnimationFrame(frame);
+  })(0);
+}
+
+/* ================= 3D stock shelf (dashboard) ================= */
+function shelfChart(c, products) {
+  const sh = (hex, f) => { const n = parseInt(hex.slice(1), 16), m = v => Math.round(f >= 1 ? v + (255 - v) * (f - 1) : v * f); return `rgb(${m(n >> 16)},${m(n >> 8 & 255)},${m(n & 255)})`; };
+  const g = c.getContext("2d"); let hover = -1; const hits = [], t0 = performance.now(), lift = products.map(() => 0);
+  c.onmousemove = e => { const r = c.getBoundingClientRect(); hover = hits.findIndex(h => g.isPointInPath(h, (e.clientX - r.left) * devicePixelRatio, (e.clientY - r.top) * devicePixelRatio)); c.style.cursor = hover >= 0 ? "pointer" : ""; };
+  c.onmouseleave = () => hover = -1;
+  (function draw(t) {
+    if (!c.isConnected) return;
+    const W = c.clientWidth, H = c.clientHeight; c.width = W * devicePixelRatio; c.height = H * devicePixelRatio; g.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+    const n = products.length, cols = Math.ceil(n / 2), gx = 1.9, gy = 2.6, fw = cols * gx, fd = 2 * gy, S = Math.min(W / ((fw + fd) * .866 + 1), (H - 30) / ((fw + fd) * .5 + 3.1), 34), maxQ = Math.max(...products.map(p => p.qty), 1);
+    const ox = W / 2 - (fw - fd) / 2 * S * .866, oy = H - (fw + fd) * S * .5 - 26, P = (x, y, z) => [ox + (x - y) * S * .866, oy + (x + y) * S * .5 - z * S];
+    const grow = Math.min(1, (t - t0) / 1200); hits.length = 0;
+    const poly = (pts, f, s) => { const pa = new Path2D(); pts.forEach((p, i) => i ? pa.lineTo(...p) : pa.moveTo(...p)); pa.closePath(); if (f) { g.fillStyle = f; g.fill(pa); } if (s) { g.strokeStyle = s; g.lineWidth = .8; g.stroke(pa); } return pa; };
+    poly([P(-.4, -.4, 0), P(fw, -.4, 0), P(fw, fd, 0), P(-.4, fd, 0)], "#f3efe5", "#e2dccd");
+    const order = products.map((pr, i) => i).sort((a, b) => ((a % cols) * gx + Math.floor(a / cols) * gy) - ((b % cols) * gx + Math.floor(b / cols) * gy));
+    hits.length = products.length;
+    order.forEach(i => { const pr = products[i];
+      const x = (i % cols) * gx, y = Math.floor(i / cols) * gy, col = CAT[pr.cat] || "#16a34a";
+      lift[i] += ((i === hover ? 1 : 0) - lift[i]) * .2;
+      const loc = 1 - Math.pow(1 - Math.min(1, Math.max(0, grow * 1.6 - i * .05)), 3), h = (.25 + 2.4 * pr.qty / maxQ) * loc + lift[i] * .4, low = pr.qty < 10;
+      const X = x + 1, Y = y + 1;
+      const base = low ? "#ef4444" : col, L = poly([P(x, Y, 0), P(X, Y, 0), P(X, Y, h), P(x, Y, h)], sh(base, .9)), R = poly([P(X, y, 0), P(X, Y, 0), P(X, Y, h), P(X, y, h)], sh(base, .7)), T = poly([P(x, y, h), P(X, y, h), P(X, Y, h), P(x, Y, h)], sh(base, 1.35), "rgba(255,255,255,.7)");
+      const all = new Path2D(); [L, R, T].forEach(q => all.addPath(q)); hits[i] = all;
+      if (low) { const [a, b] = P(x + .5, y + .5, h + .6 + Math.sin(t / 250) * .08); g.fillStyle = "#dc2626"; g.beginPath(); g.arc(a, b, 8, 0, 7); g.fill(); g.fillStyle = "#fff"; g.font = "800 11px sans-serif"; g.textAlign = "center"; g.fillText("!", a, b + 4); }
+    });
+    if (hover >= 0) { const pr = products[hover], x = (hover % cols) * gx, y = Math.floor(hover / cols) * gy, [a, b] = P(x + .5, y + .5, .25 + 2.4 * pr.qty / maxQ + 1.1);
+      const txt = `${pr.name} · ${pr.qty} left`; g.font = "700 12px " + getComputedStyle(document.body).fontFamily; const w = g.measureText(txt).width + 20;
+      g.fillStyle = "#1d2a22"; g.beginPath(); g.roundRect(a - w / 2, b - 30, w, 26, 8); g.fill(); g.fillStyle = "#fff"; g.textAlign = "center"; g.fillText(txt, a, b - 13); }
+    requestAnimationFrame(draw);
+  })(t0);
+}
+function salesChart(c, orders) {
+  const g = c.getContext("2d"), days = [...Array(7)].map((_, i) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - 6 + i); return d; });
+  const vals = days.map(d => orders.filter(o => o.date >= +d && o.date < +d + 864e5).reduce((a, o) => a + o.total, 0)), t0 = performance.now();
+  (function draw(t) {
+    if (!c.isConnected) return;
+    const W = c.clientWidth, H = c.clientHeight; c.width = W * devicePixelRatio; c.height = H * devicePixelRatio; g.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+    const max = Math.max(1, ...vals) * 1.15, pad = 34, p = Math.min(1, (t - t0) / 1100), e = 1 - Math.pow(1 - p, 3);
+    const X = i => pad + i * (W - pad * 1.5) / 6, Y = v => H - 28 - (H - 50) * v / max * e;
+    g.strokeStyle = "#efece3"; g.lineWidth = 1; for (let k = 0; k <= 3; k++) { const y = H - 28 - (H - 50) * k / 3; g.beginPath(); g.moveTo(pad, y); g.lineTo(W - 10, y); g.stroke(); }
+    const gr = g.createLinearGradient(0, 20, 0, H); gr.addColorStop(0, "rgba(22,163,74,.28)"); gr.addColorStop(1, "rgba(22,163,74,0)");
+    g.beginPath(); vals.forEach((v, i) => { const x = X(i), y = Y(v); if (!i) g.moveTo(x, y); else { const px = X(i - 1), py = Y(vals[i - 1]); g.bezierCurveTo((px + x) / 2, py, (px + x) / 2, y, x, y); } });
+    g.strokeStyle = "#16a34a"; g.lineWidth = 3; g.stroke(); g.lineTo(X(6), H - 28); g.lineTo(X(0), H - 28); g.closePath(); g.fillStyle = gr; g.fill();
+    g.font = "12px " + getComputedStyle(document.body).fontFamily; g.textAlign = "center";
+    vals.forEach((v, i) => { g.fillStyle = "#fff"; g.strokeStyle = "#16a34a"; g.lineWidth = 2.5; g.beginPath(); g.arc(X(i), Y(v), 4.5, 0, 7); g.fill(); g.stroke(); g.fillStyle = "#98a29b"; g.fillText(days[i].toLocaleDateString("en-US", { weekday: "short" }), X(i), H - 8); });
+    if (p < 1) requestAnimationFrame(draw);
+  })(t0);
+}
+
+/* ================= sign in / sign up ================= */
+let me = null;
+document.querySelectorAll(".tabs button").forEach((b, i) => b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b)); $("#tabpill").style.transform = `translateX(${i * 100}%)`;
+  $("#fin").classList.toggle("hidden", i === 1); $("#fup").classList.toggle("hidden", i === 0);
+  $("#lt").textContent = i ? "Create an account" : "Welcome back"; $("#ls").textContent = i ? "Shop from your own customer portal" : "Sign in to your portal";
+});
+$("#show").onchange = e => $("#ip").type = e.target.checked ? "text" : "password";
+document.querySelectorAll("[data-d]").forEach(b => b.onclick = () => { const d = b.dataset.d; $("#iu").value = d; $("#ip").value = d + "123"; });
+$("#fin").onsubmit = async e => {
+  e.preventDefault(); const u = db.users.find(x => x.username === $("#iu").value.trim());
+  const ok = u && await hash(u.salt + $("#ip").value) === u.hash;
+  $("#iu").classList.toggle("bad", !ok); $("#ip").classList.toggle("bad", !ok);
+  if (!ok) { $("#ierr").textContent = "Wrong username or password."; const c = $("#lcard"); c.classList.remove("shake"); void c.offsetWidth; c.classList.add("shake"); return; }
+  $("#ierr").textContent = ""; enter(u);
+};
+$("#fup").onsubmit = async e => {
+  e.preventDefault(); const f = e.target, v = Object.fromEntries([...f.querySelectorAll("[name]")].map(i => [i.name, i.value.trim()])), err = {};
+  if (v.name.length < 2) err.name = "Enter your name."; if (!/^[a-z0-9_.]{3,20}$/i.test(v.username)) err.username = "3–20 letters, numbers, dots or underscores.";
+  else if (db.users.some(x => x.username.toLowerCase() === v.username.toLowerCase())) err.username = "That username is taken.";
+  if (v.password.length < 6) err.password = "Use at least 6 characters."; if (!/^01\d{9}$/.test(v.contact)) err.contact = "Use an 11-digit number starting with 01.";
+  f.querySelectorAll(".err").forEach(x => x.textContent = ""); f.querySelectorAll("input").forEach(i => i.classList.remove("bad"));
+  if (Object.keys(err).length) { Object.entries(err).forEach(([k, m]) => { f.querySelector(`[name=${k}]`).classList.add("bad"); f.querySelector(`[data-e=${k}]`).textContent = m; }); const c = $("#lcard"); c.classList.remove("shake"); void c.offsetWidth; c.classList.add("shake"); return; }
+  const salt = Math.random().toString(36).slice(2), u = { username: v.username, salt, hash: await hash(salt + v.password), role: "Customer", name: v.name, address: "", contact: v.contact };
+  db.users.push(u); saveDb(); toast("Account created. Welcome!"); enter(u);
+};
+const MENUS = {
+  Admin: [["dashboard", "Dashboard", "M2 2h7v9H2zM11 2h7v5h-7zM2 13h7v5H2zM11 9h7v9h-7z"], ["products", "Products", "M3 6l7-4 7 4v8l-7 4-7-4zM3 6l7 4 7-4M10 10v8"], ["suppliers", "Suppliers", "M1 5h11v9H1zM12 8h4l3 3v3h-7zM5 17a2 2 0 1 0 0-.1M15 17a2 2 0 1 0 0-.1"], ["staff", "Staff", "M7 6a3 3 0 1 0 0 .1M1 17a6 6 0 0 1 12 0M14 7a2.5 2.5 0 1 0 0 .1M13 12a5 5 0 0 1 6 5"], ["customers", "Customers", "M10 6a3.5 3.5 0 1 0 0 .1M3 18a7 7 0 0 1 14 0"], ["orders", "Orders", "M5 2h10v16l-2.5-1.5L10 18l-2.5-1.5L5 18zM8 7h4M8 11h4"]],
+  Cashier: [["pos", "Point of sale", "M3 3h14v9H3zM7 17h6M10 12v5"], ["orders", "Orders", "M5 2h10v16l-2.5-1.5L10 18l-2.5-1.5L5 18zM8 7h4M8 11h4"], ["products", "Stock", "M3 6l7-4 7 4v8l-7 4-7-4zM3 6l7 4 7-4M10 10v8"], ["customers", "Customers", "M10 6a3.5 3.5 0 1 0 0 .1M3 18a7 7 0 0 1 14 0"]],
+  Customer: [["shop", "Shop", "M3 6h14l-1.5 9h-11zM7 6a3 3 0 0 1 6 0"], ["myorders", "My orders", "M5 2h10v16l-2.5-1.5L10 18l-2.5-1.5L5 18zM8 7h4M8 11h4"]]
+};
+function enter(u) {
+  me = u; $("#login").classList.add("hidden"); $("#app").classList.remove("hidden");
+  $("#uname").textContent = u.name || u.username; $("#urole").textContent = "● " + u.role; $("#urole").style.color = { Admin: "#7c3aed", Cashier: "#2563eb", Customer: "#16a34a" }[u.role];
+  $("#uav").textContent = (u.name || u.username)[0].toUpperCase(); $("#uav").style.background = { Admin: "linear-gradient(135deg,#a78bfa,#7c3aed)", Cashier: "linear-gradient(135deg,#60a5fa,#2563eb)", Customer: "linear-gradient(135deg,#4ade80,#16a34a)" }[u.role];
+  $("#rolelbl").textContent = u.role + " portal"; cart = [];
+  $("#menu").innerHTML = `<small>MENU</small><div class="pill" id="pill"></div>` + MENUS[u.role].map(([v, l, d]) => `<button class="nav" data-v="${v}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="${d}"/></svg>${l}</button>`).join("");
+  go(MENUS[u.role][0][0]);
+}
+$("#menu").onclick = e => { const b = e.target.closest(".nav"); if (b) go(b.dataset.v); };
+$("#logout").onclick = () => { me = null; $("#app").classList.add("hidden"); $("#login").classList.remove("hidden"); $("#ip").value = ""; };
+const TITLES = { dashboard: ["Dashboard", "Sales, stock and orders today"], products: ["Products", "Prices, stock and suppliers"], suppliers: ["Suppliers", "Who supplies your stock"], staff: ["Staff", "Employees and salaries"], customers: ["Customers", "People who shop with you"], orders: ["Orders", "Every completed sale"], pos: ["Point of sale", "Ring up a customer's items"], shop: ["Shop", "Fresh stock, added to your cart in one tap"], myorders: ["My orders", "Your receipts"] };
+function go(v) {
+  const items = [...document.querySelectorAll("#menu .nav")]; items.forEach(n => n.classList.toggle("on", n.dataset.v === v)); const on = items.find(n => n.dataset.v === v); $("#pill").style.transform = `translateY(${on.offsetTop}px)`;
+  $("#title").textContent = TITLES[v][0]; $("#subtitle").textContent = TITLES[v][1];
+  const el = $("#view"); el.onclick = null; el.className = ""; void el.offsetWidth; el.className = "view";
+  ({ dashboard, products: () => crud(el, "products"), suppliers: () => crud(el, "suppliers"), staff: () => crud(el, "staff"), customers: () => crud(el, "customers"), orders: () => ordersView(el), pos: () => shop(el, true), shop: () => shop(el, false), myorders: () => ordersView(el, me.username) })[v](el);
+}
+
+/* ================= dashboard ================= */
+function dashboard(el) {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const todays = db.orders.filter(o => o.date >= +today), revenue = todays.reduce((a, o) => a + o.total, 0), low = db.products.filter(p => p.qty < 10);
+  const week = db.orders.filter(o => o.date >= +today - 6 * 864e5).reduce((a, o) => a + o.total, 0);
+  const K = [["Revenue today", revenue, tk, "#16a34a", "৳"], ["Orders today", todays.length, x => Math.round(x), "#2563eb", "🧾"], ["Low stock", low.length, x => Math.round(x), "#dc2626", "!"], ["Customers", db.users.filter(u => u.role === "Customer").length, x => Math.round(x), "#7c3aed", "☺"]];
+  el.innerHTML = `<div class="kpis">${K.map(([l, , , c, i]) => `<div class="card kpi"><div class="ic" style="background:${c}1a;color:${c};font-weight:800">${i}</div><div class="lbl">${l}</div><div class="num">0</div></div>`).join("")}</div>
+   <div class="g2"><div class="card"><h3>Stock shelf</h3><p class="sub">3D view · height = units in stock · red = fewer than 10 · hover a box</p><canvas class="chart" id="shelf" style="height:320px"></canvas></div>
+   <div class="card"><h3>Sales this week</h3><p class="sub">${tk(week)} in the last 7 days</p><canvas class="chart" id="sales" style="height:170px;margin-top:8px"></canvas>
+   <h3 style="margin-top:14px;font-size:15px">Restock soon</h3><div id="low">${low.map((p, i) => `<div class="line" style="animation-delay:${i * .08}s"><div class="av" style="width:30px;height:30px;border-radius:9px;background:${CAT[p.cat]}">${esc(p.name[0])}</div><div><b>${esc(p.name)}</b><small>${esc((db.suppliers.find(s => s.id === p.supplierId) || {}).name || "")}</small></div><span style="margin-left:auto">${stockTag(p.qty)}</span></div>`).join("") || '<p class="sub" style="margin-top:8px">Everything is well stocked.</p>'}</div></div></div>`;
+  el.querySelectorAll(".kpi").forEach((k, i) => { countUp(k.querySelector(".num"), K[i][1], K[i][2]); tilt(k, 12); });
+  shelfChart($("#shelf"), db.products); salesChart($("#sales"), db.orders);
+}
+
+/* ================= generic add / edit / remove tables ================= */
+const TABLES = {
+  products: { list: () => db.products, cols: [["Product", p => `<b>${esc(p.name)}</b><br><small>#${p.id}</small>`], ["Category", p => `<span class="tag" style="background:${CAT[p.cat]}1a;color:${CAT[p.cat]}">${esc(p.cat)}</span>`], ["Price", p => `<b>${tk(p.price)}</b>`], ["Stock", p => stockTag(p.qty)], ["Supplier", p => esc((db.suppliers.find(s => s.id === +p.supplierId) || {}).name || "—")]],
+    fields: () => [["name", "Product name"], ["cat", "Category", Object.keys(CAT)], ["price", "Price (Tk)"], ["qty", "Units in stock"], ["supplierId", "Supplier", db.suppliers.map(s => [s.id, s.name])]],
+    check: v => ({ ...(v.name.length < 2 && { name: "Enter a product name." }), ...(!(+v.price > 0) && { price: "Enter a price above 0." }), ...(!/^\d+$/.test(v.qty) && { qty: "Enter a whole number." }) }), num: ["price", "qty", "supplierId"] },
+  suppliers: { list: () => db.suppliers, cols: [["Supplier", s => `<b>${esc(s.name)}</b>`], ["Address", s => esc(s.address)], ["Contact", s => esc(s.contact)], ["Products", s => db.products.filter(p => +p.supplierId === s.id).length]],
+    fields: () => [["name", "Supplier name"], ["address", "Address"], ["contact", "Contact number"]], check: v => ({ ...(v.name.length < 2 && { name: "Enter the supplier's name." }), ...(!/^01\d{9}$/.test(v.contact) && { contact: "Use an 11-digit number starting with 01." }) }) },
+  staff: { list: () => db.staff, cols: [["Name", s => `<b>${esc(s.name)}</b>`], ["Salary", s => `<b style="color:var(--green2)">${tk(s.salary)}</b>`], ["Contact", s => esc(s.contact)], ["Address", s => esc(s.address)]],
+    fields: () => [["name", "Full name"], ["salary", "Monthly salary (Tk)"], ["contact", "Contact number"], ["address", "Address"]],
+    check: v => ({ ...(v.name.length < 2 && { name: "Enter the name." }), ...(!(+v.salary > 0) && { salary: "Enter a salary above 0." }), ...(!/^01\d{9}$/.test(v.contact) && { contact: "Use an 11-digit number starting with 01." }) }), num: ["salary"] },
+  customers: { list: () => db.users.filter(u => u.role === "Customer"), key: "username", readonly: true, cols: [["Customer", u => `<b>${esc(u.name)}</b><br><small>@${esc(u.username)}</small>`], ["Contact", u => esc(u.contact)], ["Orders", u => db.orders.filter(o => o.by === u.username).length], ["Spent", u => `<b>${tk(db.orders.filter(o => o.by === u.username).reduce((a, o) => a + o.total, 0))}</b>`]] }
+};
+function crud(el, name) {
+  const T = TABLES[name], canEdit = me.role === "Admin" && !T.readonly, key = T.key || "id";
+  el.innerHTML = `<div class="toolbar"><input class="input" id="q" placeholder="Search…">${canEdit ? `<button class="btn" id="add" style="margin-left:auto">+ Add</button>` : ""}</div><div class="card" style="padding:6px 10px"><table><thead><tr>${T.cols.map(c => `<th>${c[0]}</th>`).join("")}${canEdit ? "<th></th>" : ""}</tr></thead><tbody id="rows"></tbody></table></div>`;
+  const fill = () => { const q = $("#q").value.toLowerCase(), rows = T.list().filter(r => !q || JSON.stringify(r).toLowerCase().includes(q));
+    $("#rows").innerHTML = rows.map((r, i) => `<tr style="animation-delay:${Math.min(i, 12) * .04}s">${T.cols.map(c => `<td>${c[1](r)}</td>`).join("")}${canEdit ? `<td><div class="ia"><button data-ed="${esc(r[key])}" title="Edit">✎</button><button class="del" data-rm="${esc(r[key])}" title="Remove">🗑</button></div></td>` : ""}</tr>`).join("") || `<tr style="opacity:1"><td colspan="9" style="text-align:center;padding:30px">Nothing found.</td></tr>`; };
+  fill(); $("#q").oninput = fill;
+  if (!canEdit) return;
+  $("#add").onclick = () => editor(T, null, fill);
+  $("#rows").onclick = e => { const ed = e.target.closest("[data-ed]"), rm = e.target.closest("[data-rm]");
+    if (ed) editor(T, T.list().find(r => String(r[key]) === ed.dataset.ed), fill);
+    if (rm) { const r = T.list().find(x => String(x[key]) === rm.dataset.rm);
+      if (name === "suppliers" && db.products.some(p => +p.supplierId === r.id)) return toast("Move this supplier's products first", false);
+      confirmBox(`Remove ${r.name}?`, "This cannot be undone.", () => { db[name] = db[name].filter(x => x !== r); saveDb(); toast(`${r.name} was removed`); fill(); }); } };
+}
+function editor(T, rec, done) {
+  const m = document.createElement("div"); m.className = "modal"; const F = T.fields();
+  m.innerHTML = `<div class="card"><h3>${rec ? "Edit" : "Add"}</h3>${F.map(([k, l, opts]) => `<label class="f"><span>${l}</span>${opts ? `<select class="input" name="${k}">${opts.map(o => Array.isArray(o) ? `<option value="${o[0]}" ${rec && +rec[k] === o[0] ? "selected" : ""}>${esc(o[1])}</option>` : `<option ${rec && rec[k] === o ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>` : `<input class="input" name="${k}" value="${esc(rec ? rec[k] : "")}">`}<i class="err" data-e="${k}"></i></label>`).join("")}
+    <div class="mact"><button class="btn ghost" data-x>Cancel</button><button class="btn" data-s>Save</button></div></div>`;
+  document.body.append(m); m.querySelector("input,select").focus();
+  m.onclick = e => { if (e.target === m || e.target.dataset.x !== undefined) m.remove();
+    if (e.target.dataset.s === undefined) return;
+    const v = Object.fromEntries([...m.querySelectorAll("[name]")].map(i => [i.name, i.value.trim()])), err = T.check(v);
+    m.querySelectorAll(".err").forEach(x => x.textContent = ""); m.querySelectorAll(".input").forEach(i => i.classList.remove("bad"));
+    if (Object.keys(err).length) { Object.entries(err).forEach(([k, msg]) => { m.querySelector(`[name=${k}]`).classList.add("bad"); m.querySelector(`[data-e=${k}]`).textContent = msg; }); const c = m.firstElementChild; c.classList.remove("shake"); void c.offsetWidth; c.classList.add("shake"); return; }
+    (T.num || []).forEach(k => v[k] = +v[k]);
+    const list = T.list(); if (rec) Object.assign(rec, v); else list.push({ id: nextId(list), ...v });
+    saveDb(); m.remove(); toast(`${v.name} was ${rec ? "updated" : "added"}`); done(); };
+}
+function confirmBox(title, text, ok) {
+  const m = document.createElement("div"); m.className = "modal";
+  m.innerHTML = `<div class="card"><h3>${esc(title)}</h3><p class="sub" style="margin-top:6px">${esc(text)}</p><div class="mact"><button class="btn ghost" data-x>Cancel</button><button class="btn" data-ok style="background:linear-gradient(135deg,#f87171,#dc2626)">Remove</button></div></div>`;
+  document.body.append(m); m.onclick = e => { if (e.target === m || e.target.dataset.x !== undefined) m.remove(); if (e.target.dataset.ok !== undefined) { m.remove(); ok(); } };
+}
+
+/* ================= shop / point of sale ================= */
+let cart = [];
+function shop(el, pos) {
+  let cat = "All";
+  el.innerHTML = `<div class="pos"><div><div class="toolbar"><input class="input" id="q" placeholder="Search products…"><div class="cats" id="cats">${["All", ...Object.keys(CAT)].map(c => `<button class="${c === "All" ? "on" : ""}">${c}</button>`).join("")}</div></div><div class="pgrid" id="grid"></div></div>
+    <div class="card cart" id="cartc"><h3>${pos ? "Current sale" : "Your cart"}</h3><p class="sub" id="cc"></p><div id="lines"></div>
+     <div class="tot"><span>Subtotal</span><span id="st"></span></div><div class="tot big"><span>Total</span><span id="tt"></span></div>
+     <label class="f"><span>Amount paid (Tk)</span><input class="input" id="paid" inputmode="decimal" placeholder="e.g. 1000"></label><div class="tot"><span>Change</span><span id="chg">—</span></div>
+     <div class="mact" style="justify-content:stretch"><button class="btn ghost" id="clear" style="flex:1">Clear</button><button class="btn o" id="pay" style="flex:2">Pay &amp; save order</button></div></div></div>`;
+  const grid = () => { const q = $("#q").value.toLowerCase(), list = db.products.filter(p => (cat === "All" || p.cat === cat) && (!q || p.name.toLowerCase().includes(q)) && (pos || p.qty > 0));
+    $("#grid").innerHTML = list.map((p, i) => { const c = CAT[p.cat]; return `<div class="card prod" data-id="${p.id}" style="animation-delay:${i * .04}s"><div class="box3"><div class="b"><i class="fr" style="background:${c}">${esc(p.name[0])}</i><i class="bk" style="background:${c}"></i><i class="rt" style="background:${c}cc"></i><i class="lt" style="background:${c}cc"></i><i class="tp" style="background:${c}88"></i><i class="bt" style="background:${c}"></i></div></div><b>${esc(p.name)}</b><div style="margin-top:4px">${stockTag(p.qty)}</div><div class="row"><span class="price">${tk(p.price)}</span><button class="addb" ${p.qty <= 0 ? "disabled style='opacity:.4'" : ""}>+</button></div></div>`; }).join("") || `<p class="sub">No products found.</p>`;
+    $("#grid").querySelectorAll(".prod").forEach(c => tilt(c, 9)); };
+  const draw = () => {
+    $("#lines").innerHTML = cart.map(l => `<div class="line"><div class="av" style="width:32px;height:32px;border-radius:9px;background:${CAT[l.p.cat]}">${esc(l.p.name[0])}</div><div><b>${esc(l.p.name)}</b><small>${tk(l.p.price)} each</small></div><div class="qty"><button data-m="${l.p.id}">−</button><b>${l.q}</b><button data-p="${l.p.id}">+</button></div></div>`).join("") || `<p class="sub" style="padding:18px 0;text-align:center">Tap + on a product to add it.</p>`;
+    const total = cart.reduce((a, l) => a + l.q * l.p.price, 0), n = cart.reduce((a, l) => a + l.q, 0);
+    $("#cc").textContent = `${n} item${n === 1 ? "" : "s"}`; $("#st").textContent = tk(total); $("#tt").textContent = tk(total);
+    const paid = +$("#paid").value; $("#chg").textContent = $("#paid").value === "" ? "—" : paid >= total ? tk(paid - total) : `Short by ${tk(total - paid)}`; $("#chg").style.color = paid >= total || $("#paid").value === "" ? "" : "var(--red)";
+    $("#pay").disabled = !cart.length;
+  };
+  const add = (p, from) => { const l = cart.find(x => x.p.id === p.id); if ((l ? l.q : 0) >= p.qty) return toast(`Only ${p.qty} ${p.name} in stock`, false);
+    l ? l.q++ : cart.push({ p, q: 1 }); draw();
+    if (from) { const r = from.getBoundingClientRect(), t = $("#cartc").getBoundingClientRect(), f = document.createElement("div"); f.className = "fly"; f.style.cssText = `left:${r.left + r.width / 2 - 17}px;top:${r.top + 30}px;background:${CAT[p.cat]}`; document.body.append(f);
+      requestAnimationFrame(() => { f.style.transform = `translate(${t.left + 60 - r.left - r.width / 2}px,${t.top + 40 - r.top - 30}px) scale(.4) rotate(200deg)`; f.style.opacity = .3; }); setTimeout(() => f.remove(), 720); } };
+  grid(); draw();
+  $("#q").oninput = grid; $("#cats").onclick = e => { const b = e.target.closest("button"); if (!b) return; cat = b.textContent; $("#cats").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); grid(); };
+  $("#grid").onclick = e => { const c = e.target.closest(".prod"); if (!c || (e.target.closest(".addb") || {}).disabled) return; add(db.products.find(p => p.id === +c.dataset.id), c); };
+  $("#lines").onclick = e => { const m = e.target.dataset.m, p = e.target.dataset.p; if (p) add(db.products.find(x => x.id === +p)); if (m) { const l = cart.find(x => x.p.id === +m); if (--l.q <= 0) cart = cart.filter(x => x !== l); draw(); } };
+  $("#paid").oninput = draw; $("#clear").onclick = () => { cart = []; draw(); };
+  $("#pay").onclick = () => {
+    const total = cart.reduce((a, l) => a + l.q * l.p.price, 0), paid = +$("#paid").value;
+    if (!$("#paid").value || !(paid >= total)) { $("#paid").classList.add("bad"); toast(paid ? `Paid amount is short by ${tk(total - paid)}` : "Enter the amount paid", false); return; }
+    $("#paid").classList.remove("bad");
+    for (const l of cart) if (l.q > l.p.qty) return toast(`Only ${l.p.qty} ${l.p.name} left`, false);
+    const order = { id: nextId(db.orders), date: Date.now(), by: pos ? "walk-in" : me.username, cashier: pos ? me.username : null, items: cart.map(l => ({ productId: l.p.id, name: l.p.name, qty: l.q, price: l.p.price })), total, paid, change: paid - total };
+    cart.forEach(l => l.p.qty -= l.q); db.orders.push(order); saveDb(); // the order is saved and stock goes down in one step
+    cart = []; $("#paid").value = ""; grid(); draw(); receipt(order, true);
+  };
+}
+function receipt(o, fresh) {
+  const m = document.createElement("div"); m.className = "modal";
+  m.innerHTML = `<div style="animation:pop .35s cubic-bezier(.2,1.4,.4,1)"><div class="printer"><div class="slot"></div></div><div class="paper"><div style="text-align:center;font-weight:800">SUPERSHOP</div><div style="text-align:center">Order #${o.id}<br>${new Date(o.date).toLocaleString("en-GB")}</div><hr>
+    ${o.items.map(i => `<div class="r"><span>${esc(i.name)} ×${i.qty}</span><span>${(i.qty * i.price).toFixed(2)}</span></div>`).join("")}<hr>
+    <div class="r"><b>TOTAL</b><b>${o.total.toFixed(2)}</b></div><div class="r"><span>Paid</span><span>${o.paid.toFixed(2)}</span></div><div class="r"><span>Change</span><span>${o.change.toFixed(2)}</span></div><hr><div style="text-align:center">Thank you for shopping!</div></div>
+    <div style="text-align:center;margin-top:16px"><button class="btn" data-x>Done</button></div></div>`;
+  document.body.append(m); if (fresh) toast(`Order #${o.id} saved · stock updated`); m.onclick = e => { if (e.target === m || e.target.dataset.x !== undefined) m.remove(); };
+}
+function ordersView(el, only) {
+  const list = db.orders.filter(o => !only || o.by === only).sort((a, b) => b.date - a.date);
+  el.innerHTML = `<div class="card" style="padding:6px 10px"><table><thead><tr><th>Order</th><th>Date</th><th>Customer</th><th>Items</th><th>Total</th><th>Paid</th><th>Change</th><th></th></tr></thead><tbody>${list.map((o, i) => `<tr style="animation-delay:${Math.min(i, 14) * .035}s"><td><b>#${o.id}</b></td><td>${new Date(o.date).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</td><td>${esc(o.by)}</td><td>${o.items.reduce((a, i) => a + i.qty, 0)}</td><td><b style="color:var(--green2)">${tk(o.total)}</b></td><td>${tk(o.paid)}</td><td>${tk(o.change)}</td><td><button class="btn ghost" style="height:32px;padding:0 12px" data-r="${o.id}">Receipt</button></td></tr>`).join("") || `<tr style="opacity:1"><td colspan="8" style="text-align:center;padding:30px">No orders yet.</td></tr>`}</tbody></table></div>`;
+  el.onclick = e => { const b = e.target.closest("[data-r]"); if (b) receipt(db.orders.find(o => o.id === +b.dataset.r)); };
+}
+
+/* ================= start ================= */
+(async () => { db = store.get("ss.db", null); if (!db) { db = await seed(); saveDb(); } storeScene($("#store3d")); })();
+</script>
+</body>
+</html>

@@ -15,6 +15,7 @@ namespace Supershop_Management
         public Form2()
         {
             InitializeComponent();
+            UiTheme.Apply(this);
         }
 
         private void button4_Click(object sender, EventArgs e)

@@ -2,14 +2,21 @@
 
 # Supershop Management System
 
-**A C# Windows Forms app for running a supermarket**
+**A C# Windows Forms app for running a supermarket, plus a 3D web version you can try in the browser**
 
 ![C#](https://img.shields.io/badge/C%23-239120?logo=csharp&logoColor=white)
 ![.NET Framework](https://img.shields.io/badge/.NET_Framework-4.7.2-512BD4?logo=dotnet&logoColor=white)
 ![Windows Forms](https://img.shields.io/badge/UI-Windows_Forms-0078D6)
 ![SQL Server](https://img.shields.io/badge/Database-SQL_Server-CC2927?logo=microsoftsqlserver&logoColor=white)
+![Web](https://img.shields.io/badge/Web-HTML_·_CSS_·_JS-F7DF1E?logo=javascript&logoColor=black)
 
-[Features](#features) · [Set it up](#set-it-up) · [Database](#database) · [Project structure](#project-structure)
+[**▶ Try the web version**](https://mohaimenur007.github.io/MY-PROJECT-1.0/) · [Features](#features) · [Screenshots](#web-version-screenshots) · [Set it up](#set-it-up) · [Database](#database)
+
+<br>
+
+<img src="screenshots/how-it-works.gif" alt="3D isometric animation of a supermarket: a supplier truck delivers stock, a customer fills a trolley, the cashier rings up the sale and prints a receipt, the order is saved and stock drops, and the admin dashboard updates" width="100%">
+
+<sub>How it works: stock arrives → customer shops → cashier takes payment → order saved and stock reduced → admin dashboard</sub>
 
 </div>
 
@@ -17,7 +24,12 @@
 
 ## About
 
-A supermarket has to keep track of products, suppliers, staff, customers and sales every day. This desktop app brings that work into one place, with a separate portal for each kind of user. It connects to a **Microsoft SQL Server** database and uses parameterised queries for every read and write.
+A supermarket has to keep track of products, suppliers, staff, customers and sales every day. This app brings that work into one place, with a separate portal for each kind of user.
+
+It comes in two versions:
+
+- **Desktop app** in C# Windows Forms, connected to a **Microsoft SQL Server** database. Every read and write uses parameterised queries.
+- **Web version** in plain HTML, CSS and JavaScript, with 3D animations. It runs in any browser and saves its data in that browser. [Open it here.](https://mohaimenur007.github.io/MY-PROJECT-1.0/)
 
 ---
 
@@ -25,23 +37,39 @@ A supermarket has to keep track of products, suppliers, staff, customers and sal
 
 **Sign in and sign up**
 - One sign-in screen sends each user to their own portal: **Admin**, **Cashier** or **Customer**
-- New accounts can be created from the sign-up screen
-- A *Show password* option on the sign-in form
+- The sign-up screen creates **customer** accounts only; staff accounts are made by the admin
+- Passwords are stored as salted PBKDF2 hashes, and a clear message is shown when a sign-in fails
 
 **Admin portal**
-- Add, update and remove **cashiers**
-- Add, update and remove **employees**, with salary, contact and address
-- Add, update and remove **products**, with price, quantity and supplier
-- Add, update and remove **suppliers**
-- Add, update and remove **customers**
+- Add, update and remove **cashiers**, **employees**, **products**, **suppliers** and **customers**
+- Web version: a dashboard with sales figures, a sales chart, a **3D stock shelf** that marks items running low, and a restock list
 
 **Cashier portal**
 - View products, customers and orders
+- Web version: a point-of-sale screen for taking payments at the counter
 
 **Customer portal**
-- Browse the products that are in stock
-- Add products to an order list, remove them or clear the list
+- Browse the products that are in stock and build an order
 - See the total, enter the amount paid and get the change back
+- **Pay and save the order:** the order is saved to `OrderDetails` and the stock goes down in one database transaction, then a receipt is printed
+
+**Look and feel**
+- Desktop: one shared theme for every form, with a clean font, flat buttons that fade on hover, styled tables and a fade-in when a form opens
+- Web: an animated 3D shop on the sign-in screen, product boxes that spin in 3D, cards that tilt, items that fly into the cart, and a receipt that prints out
+
+---
+
+## Web version screenshots
+
+| Sign in | Admin dashboard |
+|:---:|:---:|
+| <img src="screenshots/web-login.jpg" alt="Web sign-in screen with an animated 3D isometric shop" width="100%"> | <img src="screenshots/web-dashboard.jpg" alt="Admin dashboard with KPI cards, a 3D stock shelf and a sales chart" width="100%"> |
+| **Shop** | **Receipt** |
+| <img src="screenshots/web-shop.jpg" alt="Customer shop with 3D product boxes and a cart" width="100%"> | <img src="screenshots/web-receipt.jpg" alt="Receipt after paying for an order" width="100%"> |
+| **Products (admin)** | **Point of sale (cashier)** |
+| <img src="screenshots/web-products.jpg" alt="Product table with add, edit and remove" width="100%"> | <img src="screenshots/web-pos.jpg" alt="Cashier point-of-sale screen" width="100%"> |
+
+All names and numbers in the screenshots are sample data. To try it, open **[the web version](https://mohaimenur007.github.io/MY-PROJECT-1.0/)** and pick a demo account on the sign-in screen. Your changes are saved in your browser only.
 
 ---
 
@@ -64,14 +92,17 @@ Open SSMS, connect to your SQL Server Express instance, and run the [setup scrip
 
 ### 3. Point the app to your SQL Server
 
-The connection string uses the original developer's computer name, `DESKTOP-F98MDEP\SQLEXPRESS`. Replace it with your own server in every form: use **Edit → Find and Replace → Replace in Files** (Ctrl+Shift+H) in Visual Studio.
+The connection string is kept in one place, **`App.config`**:
 
-```text
-Find:     DESKTOP-F98MDEP\\SQLEXPRESS
-Replace:  .\\SQLEXPRESS
+```xml
+<connectionStrings>
+  <add name="SupershopDb"
+       connectionString="Data Source=.\SQLEXPRESS;Initial Catalog=Users;Integrated Security=True;"
+       providerName="System.Data.SqlClient" />
+</connectionStrings>
 ```
 
-`.\SQLEXPRESS` means SQL Server Express on your own computer.
+`.\SQLEXPRESS` means SQL Server Express on your own computer. If your server has another name, change it here only.
 
 ### 4. Open and run
 
@@ -81,7 +112,7 @@ Replace:  .\\SQLEXPRESS
 
 ### Demo accounts
 
-These accounts are created by the setup script:
+These accounts are created by the setup script. Their passwords start as plain text and are changed to hashes automatically the first time each one signs in:
 
 | Role | Username | Password |
 |---|---|---|
@@ -188,25 +219,35 @@ The table and column names come from the app's own queries. The column types are
 | `FormCustomerShow` | Customer list (cashier) |
 | `FormShowOrder` | Order list (cashier) |
 | `FormCustomerPortal` | Shopping and payment (customer) |
+| `Db.cs` | Reads the connection string from `App.config` |
+| `Passwords.cs` | Hashes and checks passwords |
+| `UiTheme.cs` | Shared look for every form |
+| `docs/index.html` | The web version: one file with no libraries |
 
 Each form has a `.cs` file for its code, a `.Designer.cs` file for its layout, and a `.resx` file for its images.
 
 ---
 
-## Known limitations
+## Fixed in this version
 
-- **Anyone can create an admin account,** because the sign-up form offers the Admin role.
-- **Passwords are stored as plain text.**
-- **Payments are not saved:** paying works out the change, but it doesn't add an order to `OrderDetails` or reduce the stock.
-- **The connection string is repeated in every form,** so it has to be changed in many places.
+| Before | Now |
+|---|---|
+| Anyone could create an admin account from the sign-up form | Sign-up makes customer accounts only |
+| Passwords were stored as plain text | New passwords are saved as salted PBKDF2 hashes; old plain-text passwords are upgraded when the user signs in |
+| Paying worked out the change but saved nothing | The order is saved and the stock reduced in one transaction; it fails safely if there isn't enough stock |
+| The connection string was copied into every form | It is read from `App.config` by `Db.cs` |
+| A failed sign-in showed no message | It now says the username or password is wrong |
+| Customers added by the admin couldn't sign in | They are saved with the same password hash as everyone else |
 
-## Ideas for improvement
+New files: `Db.cs` (connection string), `Passwords.cs` (hashing and checking passwords), `UiTheme.cs` (the shared look), and `docs/index.html` (the web version).
 
-- Let only admins create admin and cashier accounts
-- Hash passwords before saving them
-- Save each payment as an order and reduce the stock in the same transaction
-- Keep the connection string in `App.config`
-- Add sales reports and low-stock alerts
+> **Note:** these C# changes were written and reviewed without a Windows build machine. Build the project in Visual Studio before using it, and report any compile error.
+
+## Ideas for next steps
+
+- Sales reports by day and by product in the desktop app
+- Low-stock alerts in the admin portal of the desktop app
+- Barcode scanning at the counter
 
 ---
 

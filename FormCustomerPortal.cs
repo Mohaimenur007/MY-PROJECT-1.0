@@ -18,6 +18,7 @@ namespace Supershop_Management
         public FormCustomerPortal()
         {
             InitializeComponent();
+            UiTheme.Apply(this);
             orderTable = new DataTable();
             InitializeOrderTable();
         }
@@ -34,7 +35,7 @@ namespace Supershop_Management
         {
             string query = "SELECT ProductId, ProductName, Price, Quantity FROM [Users].[dbo].[Products] WHERE Quantity > 0";
 
-            using (SqlConnection con = new SqlConnection("Data Source=DESKTOP-F98MDEP\\SQLEXPRESS;Initial Catalog=Users;Integrated Security=True;"))
+            using (SqlConnection con = new SqlConnection(Db.ConnectionString))
             {
                 SqlDataAdapter da = new SqlDataAdapter(query, con);
                 DataTable dt = new DataTable();
@@ -52,7 +53,7 @@ namespace Supershop_Management
             if (!string.IsNullOrEmpty(txtProductId.Text))
             {
                 string query = "SELECT ProductName, Price FROM [Users].[dbo].[Products] WHERE ProductId = @ProductId";
-                using (SqlConnection con = new SqlConnection("Data Source=DESKTOP-F98MDEP\\SQLEXPRESS;Initial Catalog=Users;Integrated Security=True;"))
+                using (SqlConnection con = new SqlConnection(Db.ConnectionString))
                 {
                     SqlCommand cmd = new SqlCommand(query, con);
                     cmd.Parameters.AddWithValue("@ProductId", txtProductId.Text);
@@ -82,10 +83,19 @@ namespace Supershop_Management
                 return;
             }
 
-            int productId = Convert.ToInt32(txtProductId.Text);
+            int productId, quantity;
+            decimal price;
+            if (!int.TryParse(txtProductId.Text, out productId) || !decimal.TryParse(txtprice.Text, out price))
+            {
+                MessageBox.Show("Please pick a product from the list.", "No product", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            if (!int.TryParse(txtQuantity.Text, out quantity) || quantity <= 0)
+            {
+                MessageBox.Show("Please enter a whole number above 0 for the quantity.", "Quantity", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
             string productName = txtProductName.Text;
-            decimal price = Convert.ToDecimal(txtprice.Text);
-            int quantity = Convert.ToInt32(txtQuantity.Text);
 
             decimal total = price * quantity;
 
@@ -138,14 +148,35 @@ namespace Supershop_Management
 
         private void button4_Click(object sender, EventArgs e)
         {
-            decimal amountPaid = Convert.ToDecimal(txtAmountPaid.Text);
+            if (orderTable.Rows.Count == 0)
+            {
+                MessageBox.Show("Add at least one product to the order first.", "Empty order", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            decimal amountPaid;
+            if (!decimal.TryParse(txtAmountPaid.Text, out amountPaid))
+            {
+                MessageBox.Show("Please enter the amount paid as a number.", "Amount paid", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
             decimal change = amountPaid - totalAmount;
 
             if (change >= 0)
             {
+                string problem = SaveOrder();
+                if (problem != null)
+                {
+                    MessageBox.Show(problem, "Payment not saved", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
                 lblChange.Text = change.ToString("C");
                 MessageBox.Show("Payment successful! Change: " + change.ToString("C"));
                 PrintReceipt();
+                orderTable.Clear();
+                totalAmount = 0;
+                txtTotal.Clear();
+                LoadProductData(); // show the new stock levels
             }
             else
             {
@@ -153,6 +184,55 @@ namespace Supershop_Management
             }
 
         }
+        /// <summary>
+        /// Saves every line of the order to OrderDetails and takes the units out of stock, all in one transaction.
+        /// Returns null on success, or a message when nothing was saved.
+        /// </summary>
+        private string SaveOrder()
+        {
+            using (SqlConnection con = new SqlConnection(Db.ConnectionString))
+            {
+                con.Open();
+                using (SqlTransaction tx = con.BeginTransaction())
+                {
+                    try
+                    {
+                        foreach (DataRow row in orderTable.Rows)
+                        {
+                            int productId = Convert.ToInt32(row["ProductId"]);
+                            int quantity = Convert.ToInt32(row["Quantity"]);
+                            decimal price = Convert.ToDecimal(row["Price"]);
+
+                            SqlCommand stock = new SqlCommand(
+                                "UPDATE Products SET Quantity = Quantity - @Qty WHERE ProductId = @Id AND Quantity >= @Qty", con, tx);
+                            stock.Parameters.AddWithValue("@Qty", quantity);
+                            stock.Parameters.AddWithValue("@Id", productId);
+                            if (stock.ExecuteNonQuery() != 1)
+                            {
+                                tx.Rollback();
+                                return "Not enough " + row["ProductName"] + " in stock. Nothing was saved; please lower the quantity.";
+                            }
+
+                            SqlCommand line = new SqlCommand(
+                                "INSERT INTO OrderDetails (ProductName, Quantity, Price, TotalAmount, OrderDate) VALUES (@Name, @Qty, @Price, @Total, GETDATE())", con, tx);
+                            line.Parameters.AddWithValue("@Name", row["ProductName"].ToString());
+                            line.Parameters.AddWithValue("@Qty", quantity);
+                            line.Parameters.AddWithValue("@Price", price);
+                            line.Parameters.AddWithValue("@Total", price * quantity);
+                            line.ExecuteNonQuery();
+                        }
+                        tx.Commit();
+                        return null;
+                    }
+                    catch (Exception ex)
+                    {
+                        try { tx.Rollback(); } catch (InvalidOperationException) { }
+                        return "The order could not be saved: " + ex.Message;
+                    }
+                }
+            }
+        }
+
         private void PrintReceipt()
         {
             string receipt = "Receipt\n";

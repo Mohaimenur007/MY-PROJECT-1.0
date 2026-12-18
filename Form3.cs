@@ -16,8 +16,15 @@ namespace Supershop_Management
         public Form3()
         {
             InitializeComponent();
+            UiTheme.Apply(this);
             txtPassword.UseSystemPasswordChar = true; // Hide password
             txtConfirmPassword.UseSystemPasswordChar = true; // Hide password
+
+            // Only an admin can create Admin or Cashier accounts (Admin portal), so sign-up is for customers
+            cmbRole.Items.Clear();
+            cmbRole.Items.Add("Customer");
+            cmbRole.SelectedIndex = 0;
+            cmbRole.Enabled = false;
         }
 
         private void label4_Click(object sender, EventArgs e)
@@ -46,7 +53,19 @@ namespace Supershop_Management
             string username = txtUsername.Text;
             string password = txtPassword.Text;
             string confirmPassword = txtConfirmPassword.Text;
-            string role = cmbRole.SelectedItem.ToString(); // Get selected role (Admin or Cashier)
+            string role = "Customer"; // Self sign-up always creates a customer account
+
+            if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(password))
+            {
+                MessageBox.Show("Please fill in your name, a username and a password.", "Missing details", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            if (password.Length < 6)
+            {
+                MessageBox.Show("Please use a password with at least 6 characters.", "Weak password", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
 
             if (password != confirmPassword)
             {
@@ -77,7 +96,7 @@ namespace Supershop_Management
             bool isRegistered = false;
 
             // Connection string
-            string connectionString = "Data Source=DESKTOP-F98MDEP\\SQLEXPRESS;Initial Catalog=Users;Integrated Security=True;";
+            string connectionString = Db.ConnectionString;
 
             using (SqlConnection con = new SqlConnection(connectionString))
             {
@@ -85,7 +104,7 @@ namespace Supershop_Management
                 SqlCommand cmd = new SqlCommand(query, con);
                 cmd.Parameters.AddWithValue("@Name", name);
                 cmd.Parameters.AddWithValue("@Username", username);
-                cmd.Parameters.AddWithValue("@Password", password);
+                cmd.Parameters.AddWithValue("@Password", Passwords.Hash(password));
                 cmd.Parameters.AddWithValue("@Role", role);
 
                 try

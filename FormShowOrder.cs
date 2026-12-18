@@ -16,12 +16,13 @@ namespace Supershop_Management
         public FormShowOrder()
         {
             InitializeComponent();
+            UiTheme.Apply(this);
         }
         private void LoadOrderData()
         {
             string query = "SELECT OrderId, ProductName, Quantity, Price, TotalAmount, OrderDate FROM [Users].[dbo].[OrderDetails]";
 
-            using (SqlConnection con = new SqlConnection("Data Source=DESKTOP-F98MDEP\\SQLEXPRESS;Initial Catalog=Users;Integrated Security=True;"))
+            using (SqlConnection con = new SqlConnection(Db.ConnectionString))
             {
                 SqlDataAdapter da = new SqlDataAdapter(query, con);
                 DataTable dt = new DataTable();

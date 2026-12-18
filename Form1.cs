@@ -16,6 +16,7 @@ namespace Supershop_Management
         public Form1()
         {
             InitializeComponent();
+            UiTheme.Apply(this);
             txtPassword.UseSystemPasswordChar = true;
         }
 
@@ -50,7 +51,12 @@ namespace Supershop_Management
             // Call the method to validate the login credentials
             string role = GetUserRole(username, password);
 
-            if (!string.IsNullOrEmpty(role))
+            if (string.IsNullOrEmpty(role))
+            {
+                MessageBox.Show("Invalid Username or Password", "Login Failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+            else
             {
                 if (role == "Admin")
                 {
@@ -88,22 +94,40 @@ namespace Supershop_Management
             string role = null;
 
             // Use the connection string from Server Explorer
-            string connectionString = "Data Source=DESKTOP-F98MDEP\\SQLEXPRESS;Initial Catalog=Users;Integrated Security=True;";
+            string connectionString = Db.ConnectionString;
 
             using (SqlConnection con = new SqlConnection(connectionString))
             {
-                string query = "SELECT Role FROM Users WHERE Username = @Username AND Password = @Password";
+                string query = "SELECT UserId, Role, Password FROM Users WHERE Username = @Username";
                 SqlCommand cmd = new SqlCommand(query, con);
                 cmd.Parameters.AddWithValue("@Username", username);
-                cmd.Parameters.AddWithValue("@Password", password);
 
                 try
                 {
                     con.Open();
-                    object result = cmd.ExecuteScalar();
-                    if (result != null)
+                    int userId = 0; string stored = null; string foundRole = null;
+                    using (SqlDataReader reader = cmd.ExecuteReader())
                     {
-                        role = result.ToString(); // Get the user's role
+                        if (reader.Read())
+                        {
+                            userId = Convert.ToInt32(reader["UserId"]);
+                            foundRole = reader["Role"].ToString();
+                            stored = reader["Password"] == DBNull.Value ? null : reader["Password"].ToString();
+                        }
+                    }
+
+                    bool needsUpgrade;
+                    if (foundRole != null && Passwords.Verify(password, stored, out needsUpgrade))
+                    {
+                        role = foundRole; // Get the user's role
+                        if (needsUpgrade)
+                        {
+                            // Replace an old plain-text or SHA-256 password with a salted hash
+                            SqlCommand upgrade = new SqlCommand("UPDATE Users SET Password = @Password WHERE UserId = @UserId", con);
+                            upgrade.Parameters.AddWithValue("@Password", Passwords.Hash(password));
+                            upgrade.Parameters.AddWithValue("@UserId", userId);
+                            upgrade.ExecuteNonQuery();
+                        }
                     }
                 }
                 catch (Exception ex)

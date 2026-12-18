@@ -16,12 +16,13 @@ namespace Supershop_Management
         public FormProduct()
         {
             InitializeComponent();
+            UiTheme.Apply(this);
         }
         private void LoadData()
         {
             string query = "SELECT ProductId, ProductName, Price, SupplierId, Quantity FROM Products";
 
-            using (SqlConnection con = new SqlConnection("Data Source=DESKTOP-F98MDEP\\SQLEXPRESS;Initial Catalog=Users;Integrated Security=True;"))
+            using (SqlConnection con = new SqlConnection(Db.ConnectionString))
             {
                 SqlDataAdapter da = new SqlDataAdapter(query, con);
                 DataTable dt = new DataTable();
@@ -50,7 +51,7 @@ namespace Supershop_Management
             }
 
             // Insert the new product into the Products table
-            using (SqlConnection con = new SqlConnection("Data Source=DESKTOP-F98MDEP\\SQLEXPRESS;Initial Catalog=Users;Integrated Security=True;"))
+            using (SqlConnection con = new SqlConnection(Db.ConnectionString))
             {
                 string query = "INSERT INTO Products (ProductName, Price, SupplierId, Quantity) VALUES (@ProductName, @Price, @SupplierId, @Quantity)";
                 SqlCommand cmd = new SqlCommand(query, con);
@@ -95,7 +96,7 @@ namespace Supershop_Management
                 }
 
                 // Update the product data in the Products table
-                using (SqlConnection con = new SqlConnection("Data Source=DESKTOP-F98MDEP\\SQLEXPRESS;Initial Catalog=Users;Integrated Security=True;"))
+                using (SqlConnection con = new SqlConnection(Db.ConnectionString))
                 {
                     string query = "UPDATE Products SET ProductName = @ProductName, Price = @Price, SupplierId = @SupplierId, Quantity = @Quantity WHERE ProductId = @ProductId";
                     SqlCommand cmd = new SqlCommand(query, con);
@@ -137,7 +138,7 @@ namespace Supershop_Management
                 if (dialogResult == DialogResult.Yes)
                 {
                     // Delete the product from the Products table
-                    using (SqlConnection con = new SqlConnection("Data Source=DESKTOP-F98MDEP\\SQLEXPRESS;Initial Catalog=Users;Integrated Security=True;"))
+                    using (SqlConnection con = new SqlConnection(Db.ConnectionString))
                     {
                         string query = "DELETE FROM Products WHERE ProductId = @ProductId";
                         SqlCommand cmd = new SqlCommand(query, con);
