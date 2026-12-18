@@ -29,7 +29,7 @@ A supermarket has to keep track of products, suppliers, staff, customers and sal
 It comes in two versions:
 
 - **Desktop app** in C# Windows Forms, connected to a **Microsoft SQL Server** database. Every read and write uses parameterised queries.
-- **Web version** in plain HTML, CSS and JavaScript, with 3D animations. It runs in any browser and saves its data in that browser. [Open it here.](https://mohaimenur007.github.io/MY-PROJECT-1.0/)
+- **Web version** in plain HTML, CSS and JavaScript, with a clean light design and motion. It opens with a landing page: a 3D store shelf that follows your mouse, and a scroll-driven walk-through of one sale from delivery to receipt. It runs in any browser and saves its data in that browser. [Open it here.](https://mohaimenur007.github.io/MY-PROJECT-1.0/)
 
 ---
 
@@ -42,7 +42,7 @@ It comes in two versions:
 
 **Admin portal**
 - Add, update and remove **cashiers**, **employees**, **products**, **suppliers** and **customers**
-- Web version: a dashboard with sales figures, a sales chart, a **3D stock shelf** that marks items running low, and a restock list
+- Web version: a dashboard with sales figures, a 7-day sales chart you can hover, best sellers, and a restock list for items running low
 
 **Cashier portal**
 - View products, customers and orders
@@ -55,15 +55,15 @@ It comes in two versions:
 
 **Look and feel**
 - Desktop: one shared theme for every form, with a clean font, flat buttons that fade on hover, styled tables and a fade-in when a form opens
-- Web: an animated 3D shop on the sign-in screen, product boxes that spin in 3D, cards that tilt, items that fly into the cart, and a receipt that prints out
+- Web: a 3D shelf on the landing page, product packs that turn in 3D on hover, items that fly into the cart, smooth page transitions, and a receipt that prints out
 
 ---
 
 ## Web version screenshots
 
-| Sign in | Admin dashboard |
+| Landing page | Admin dashboard |
 |:---:|:---:|
-| <img src="screenshots/web-login.jpg" alt="Web sign-in screen with an animated 3D isometric shop" width="100%"> | <img src="screenshots/web-dashboard.jpg" alt="Admin dashboard with KPI cards, a 3D stock shelf and a sales chart" width="100%"> |
+| <img src="screenshots/web-home.jpg" alt="Web landing page with a 3D store shelf" width="100%"> | <img src="screenshots/web-dashboard.jpg" alt="Admin dashboard with revenue, a sales chart, restock list and best sellers" width="100%"> |
 | **Shop** | **Receipt** |
 | <img src="screenshots/web-shop.jpg" alt="Customer shop with 3D product boxes and a cart" width="100%"> | <img src="screenshots/web-receipt.jpg" alt="Receipt after paying for an order" width="100%"> |
 | **Products (admin)** | **Point of sale (cashier)** |
